@@ -1,142 +1,86 @@
 
-from fastapi import FastAPI, Depends
-from pydantic import BaseModel
-from sqlalchemy.orm import Session
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 
-from app.database import engine, Base, SessionLocal
-from app import models
+from app.database import engine
 
-
-# Creates a database session for each request
-# and closes it afterwards.
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+from app.routers import (
+    auth_router,
+    user_router,
+    company_router,
+    truck_router,
+    driver_router,
+    truck_stop_router,
+    booking_router,
+    subscription_router,
+    payment_router,
+    admin_router,
+    notification_router
+)
 
 
 app = FastAPI(
-    title="Truck Stop Api",
-    description="Backend system for our South African Truck Stop Network",
+    title="Truck Stop Network API",
+    description=(
+        "A platform connecting trucking companies, "
+        "drivers and secure truck stops across South Africa."
+    ),
     version="1.0.0"
 )
 
-Base.metadata.create_all(bind=engine)
+
+# CORS CONFIGURATION
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
+# REGISTER APPLICATION ROUTERS
+app.include_router(auth_router.router)
+app.include_router(user_router.router)
+app.include_router(company_router.router)
+app.include_router(truck_router.router)
+app.include_router(driver_router.router)
+app.include_router(truck_stop_router.router)
+app.include_router(booking_router.router)
+app.include_router(subscription_router.router)
+app.include_router(payment_router.router)
+app.include_router(admin_router.router)
+app.include_router(notification_router.router)
+
+
+# ROOT ENDPOINT
 @app.get("/")
-def home():
+def root():
     return {
-        "message": "Welcome to the Truck Stop API"
+        "message": "Truck Stop Network API is running",
+        "version": "1.0.0",
+        "status": "online"
     }
 
 
-class TruckStopCreate(BaseModel):
-    name: str
-    town: str
-    parking_capacity: int
+# DATABASE HEALTH CHECK
+@app.get("/health/database")
+def database_health():
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
 
-class TruckStopUpdate(BaseModel):
-    name: str
-    town:str
-    parking_capacity: int
+        return {
+            "database": "connected",
+            "status": "healthy"
+        }
 
-
-@app.post("/truck-stops")
-def create_truck_stop(
-    truck_stop: TruckStopCreate,
-    db: Session = Depends(get_db)
-):
-    new_truck_stop = models.TruckStop(
-        name=truck_stop.name,
-        town=truck_stop.town,
-        parking_capacity=truck_stop.parking_capacity
-    )
-
-    db.add(new_truck_stop)
-    db.commit()
-    db.refresh(new_truck_stop)
-
-    return {
-        "message": "Truck stop created successfully",
-        "truck_stop": new_truck_stop
-    }
-
-@app.get("/truck-stops")
-def get_trucks_stops(db: Session = Depends(get_db)):
-    truck_stops = db.query(models.TruckStop).all()
-
-    return truck_stops
-
-@app.get("/truck-stops/{truck_stop_id}")
-def get_truck_stop(
-    truck_stop_id: int,
-    db: Session = Depends(get_db)
-):
-    truck_stop = db.query(models.TruckStop).filter(
-        models.TruckStop.id == truck_stop_id
-    ).first()
-
-    if truck_stop is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Truck stop not found"
-        )
-
-    return truck_stop
-
-
-@app.put("/truck-stops/{truck_stop_id}")
-def update_truck_stop(
-    truck_stop_id : int,
-    truck_stop_data : TruckStopUpdate,
-    db: Session = Depends(get_db)
-):
-    truck_stop = db.query(models.TruckStop).filter(
-        models.TruckStop.id == truck_stop_id
-    ).first()
-
-    if truck_stop is None:
-        raise HTTPException(
-            status_code = 404,
-            detail = "Truck stop not found"
-        )
-    
-    truck_stop.name = truck_stop_data.name
-    truck_stop.town = truck_stop_data.town
-    truck_stop.parking_capacity = truck_stop_data.parking_capacity
-
-    db.commit()
-    db.refresh(truck_stop)
-
-    return {
-        "message": "Truck stop updated successfully",
-        "truck_stop": truck_stop
-    }
-
-@app.delete("/truck-stops/{truck_stop_id}")
-def delete_truck_stop(
-    truck_stop_id: int,
-    db: Session = Depends(get_db)
-):
-    truck_stop = db.query(models.TruckStop).filter(
-        models.TruckStop.id == truck_stop_id
-    ).first()
-
-    if truck_stop is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Truck stop not found"
-        )
-
-    db.delete(truck_stop)
-    db.commit()
-
-    return {
-        "message": "Truck stop deleted successfully"
-    }
-
-
+    except Exception:
+        return {
+            "database": "disconnected",
+            "status": "unhealthy"
+        }
