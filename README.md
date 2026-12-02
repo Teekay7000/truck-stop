@@ -2,72 +2,128 @@
 
 ## Project Overview
 
-A platform designed to connect trucking companies, truck drivers and truck-stop operators across South Africa.
+The South African Truck Stop Network is a platform designed to connect trucking companies, truck drivers and truck-stop operators across South Africa.
 
-The platform aims to make it easier to discover truck stops, access facility information and eventually book secure parking.
+The goal is to provide a central platform where users can discover truck stops, view available facilities and, as development progresses, reserve secure parking for their trucks.
+
+The project focuses on improving access to reliable truck-stop facilities and making truck parking easier to manage.
 
 ## Technology Stack
 
-- Python
-- FastAPI
-- PostgreSQL
-- SQLAlchemy
-- Pydantic
-- Git and GitHub
+- **Python** – Backend development
+- **FastAPI** – REST API framework
+- **PostgreSQL** – Relational database
+- **SQLAlchemy** – Object-relational mapping (ORM)
+- **Pydantic** – Data validation and schemas
+- **Git and GitHub** – Version control
 
-## Current Development Progress
+## Project Structure
 
-### Backend API
+The current repository contains the following backend files:
 
-- [x] FastAPI application setup
-- [x] PostgreSQL database connection
-- [x] SQLAlchemy database configuration
-- [x] Truck stop database model
-- [x] Automatic database table creation
-- [x] Create a truck stop (POST)
-- [x] Retrieve all truck stops (GET)
-- [x] Retrieve a truck stop by ID (GET)
-- [x] Update truck stop information (PUT)
-- [x] Delete a truck stop (DELETE)
-- [x] Handle truck stops that do not exist using HTTP 404
+```text
+truck-stop-network/
+│
+├── app/
+│   ├── models.py
+│   ├── schemas.py
+│   ├── database.py
+│   └── main.py
+│
+├── sql/
+│   └── database.sql
+│
+└── README.md
+```
 
-### Current API Endpoints
+- `models.py` – Defines the SQLAlchemy models representing the database tables.
+- `schemas.py` – Defines Pydantic schemas for request validation and response data.
+- `database.py` – Configures the PostgreSQL database connection and SQLAlchemy session.
+- `main.py` – Contains the FastAPI application entry point.
+- `database.sql` – Contains the PostgreSQL database structure, constraints and indexes.
 
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/truck-stops` | Register a truck stop |
-| GET | `/truck-stops` | Retrieve all truck stops |
-| GET | `/truck-stops/{truck_stop_id}` | Retrieve one truck stop |
-| PUT | `/truck-stops/{truck_stop_id}` | Update a truck stop |
-| DELETE | `/truck-stops/{truck_stop_id}` | Delete a truck stop |
-
-## Database
+## Database Design
 
 PostgreSQL is used as the primary database.
 
-Current table:
+The database currently consists of 17 tables:
 
-- `truck_stops`
+| Table | Purpose |
+|---|---|
+| `roles` | Stores system user roles |
+| `users` | Stores user account information |
+| `user_roles` | Links users to their assigned roles |
+| `companies` | Stores trucking company information |
+| `company_users` | Manages company memberships |
+| `drivers` | Stores driver and licence information |
+| `trucks` | Stores company truck information |
+| `truck_stops` | Stores truck-stop details |
+| `truck_stop_operators` | Links operators to truck stops |
+| `parking_spaces` | Stores individual parking spaces |
+| `facilities` | Stores available truck-stop facilities |
+| `bookings` | Manages parking reservations |
+| `subscription_plans` | Stores available subscription plans |
+| `subscriptions` | Manages company subscriptions |
+| `payments` | Records payment information |
+| `notifications` | Stores user notifications |
+| `audit_logs` | Records important system activities |
 
-Current fields:
+### Database Features
 
-- `id`
-- `name`
-- `town`
-- `parking_capacity`
+The database design includes:
+
+- Primary and foreign key relationships.
+- Unique constraints to prevent duplicate records.
+- Check constraints for data validation.
+- Indexes to support database queries.
+- Role-based user relationships.
+- Booking time-overlap prevention using PostgreSQL exclusion constraints.
+- PostgreSQL `INET` support for storing IP addresses.
+
+The database follows a database-first approach, with the SQL schema maintained separately from the SQLAlchemy models.
+
+## Current Development Progress
+
+### Backend Foundation
+
+- [x] FastAPI application setup
+- [x] PostgreSQL database configuration
+- [x] SQLAlchemy model definitions
+- [x] Pydantic schema definitions
+- [x] Database schema design
+- [x] User and role management structure
+- [x] Company and driver data structures
+- [x] Truck and truck-stop data structures
+- [x] Parking and booking data structures
+- [x] Subscription and payment data structures
+- [x] Database constraints and indexes
+
+Development is ongoing, with further API functionality and frontend integration forming part of the next stages.
 
 ## Running the Application
 
-Activate the virtual environment and run:
+Activate the project's Python virtual environment, then start the FastAPI application:
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-API documentation:
+The API will be available at:
 
-`http://127.0.0.1:8000/docs`
+```text
+http://127.0.0.1:8000
+```
+
+### API Documentation
+
+FastAPI provides interactive API documentation at:
+
+```text
+http://127.0.0.1:8000/docs
+```
 
 ## Project Status
 
-Backend development is in progress. The initial truck-stop CRUD functionality has been implemented and tested with PostgreSQL.
+The project has progressed beyond the initial database and CRUD stage. Its current focus is building the backend foundation around a structured PostgreSQL database, with separate SQLAlchemy models and Pydantic schemas.
+
+The longer-term objective is to develop a platform that supports truck-stop discovery, company management, secure parking reservations and subscription-based services across South Africa.
