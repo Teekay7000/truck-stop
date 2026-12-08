@@ -1,23 +1,18 @@
--- =========================================================
--- TRUCK STOP NETWORK
--- PostgreSQL database schema
--- Platform roles: driver, system_admin
+
+-- Truck Stop Network database
+-- PostgreSQL schema
+-- Supported roles: driver and system_admin
 --
--- IMPORTANT:
--- 1. Create the database separately before running this file.
--- 2. Connect to truck_stops_db before executing this script.
--- 3. This script creates objects in the current schema and does
---    NOT drop or reset existing data.
--- 4. Run this file once on a fresh database.
--- =========================================================
+-- Create the database separately before running this script.
+-- Connect to truck_stops_db before executing.
+-- This script does not delete existing tables or records.
+-- Run once when setting up a new database.
 
 BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 
--- =========================================================
--- 1. ROLES
--- =========================================================
+-- 1. Platform roles
 
 CREATE TABLE roles (
     role_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -33,9 +28,7 @@ VALUES
     ('driver', 'Registers trucks, finds truck stops and makes bookings'),
     ('system_admin', 'Full platform access and management');
 
--- =========================================================
--- 2. USERS
--- =========================================================
+-- 2. User accounts
 
 CREATE TABLE users (
     user_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -53,10 +46,8 @@ CREATE TABLE users (
 CREATE UNIQUE INDEX uq_users_email_lower
     ON users (LOWER(email));
 
--- =========================================================
--- 3. USER ROLES
--- One platform role per user.
--- =========================================================
+-- 3. User roles
+-- Each account can have one platform role.
 
 CREATE TABLE user_roles (
     user_role_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -70,11 +61,8 @@ CREATE TABLE user_roles (
 CREATE INDEX idx_user_roles_role_id
     ON user_roles(role_id);
 
--- =========================================================
--- 4. COMPANIES
--- Companies are profile data, not platform login roles.
--- Drivers may work independently.
--- =========================================================
+-- 4. Companies
+-- Drivers can register independently without joining a company.
 
 CREATE TABLE companies (
     company_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -97,9 +85,7 @@ CREATE UNIQUE INDEX uq_companies_registration_number
 CREATE INDEX idx_companies_verification_status
     ON companies(verification_status);
 
--- =========================================================
--- 5. DRIVERS
--- =========================================================
+-- 5. Driver profiles
 
 CREATE TABLE drivers (
     driver_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -118,11 +104,8 @@ CREATE TABLE drivers (
 CREATE INDEX idx_drivers_company_id
     ON drivers(company_id);
 
--- =========================================================
--- 6. TRUCKS
--- Every truck belongs to one driver.
--- Company association is optional.
--- =========================================================
+-- 6. Registered trucks
+-- Each truck is assigned to one driver. Company details are optional.
 
 CREATE TABLE trucks (
     truck_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -166,10 +149,8 @@ CREATE INDEX idx_trucks_driver_id
 CREATE INDEX idx_trucks_company_id
     ON trucks(company_id);
 
--- =========================================================
--- 7. DRIVER GPS LOCATIONS
--- Stores the latest location explicitly shared by a driver.
--- =========================================================
+-- 7. Driver locations
+-- Stores the latest GPS location shared by each driver.
 
 CREATE TABLE driver_locations (
     driver_location_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -187,11 +168,8 @@ CREATE TABLE driver_locations (
 CREATE INDEX idx_driver_locations_coordinates
     ON driver_locations(latitude, longitude);
 
--- =========================================================
--- 8. TRUCK STOPS
--- Managed by system administrators.
--- Column name `address` matches the frontend form contract.
--- =========================================================
+-- 8. Truck stops
+-- Administrators manage truck stops and their approval status.
 
 CREATE TABLE truck_stops (
     truck_stop_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -228,12 +206,8 @@ CREATE INDEX idx_truck_stops_status
 CREATE INDEX idx_truck_stops_city_province
     ON truck_stops(city, province);
 
--- =========================================================
--- 9. PARKING SPACES
--- Each physical parking space belongs to one truck stop.
--- The capacity trigger below prevents more spaces than the
--- stop's declared total_parking_capacity.
--- =========================================================
+-- 9. Parking spaces
+-- Each parking space belongs to a specific truck stop.
 
 CREATE TABLE parking_spaces (
     parking_space_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -255,12 +229,9 @@ CREATE INDEX idx_parking_spaces_stop
 CREATE INDEX idx_parking_spaces_active
     ON parking_spaces(truck_stop_id, is_active);
 
--- =========================================================
--- 10. BOOKINGS
--- Direct driver booking; no operator approval workflow.
--- Exclusion constraint prevents overlapping reservations for
--- the same physical parking space.
--- =========================================================
+-- 10. Bookings
+-- Drivers book parking spaces directly without operator approval.
+-- The exclusion constraint prevents overlapping bookings.
 
 CREATE TABLE bookings (
     booking_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -335,10 +306,8 @@ CREATE INDEX idx_bookings_status
 CREATE INDEX idx_bookings_dates
     ON bookings(arrival_time, departure_time);
 
--- =========================================================
--- 11. FACILITIES
--- Examples: showers, toilets, restaurant, Wi-Fi.
--- =========================================================
+-- 11. Truck stop facilities
+-- Examples include showers, toilets, restaurants and Wi-Fi.
 
 CREATE TABLE facilities (
     facility_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -355,10 +324,8 @@ CREATE TABLE facilities (
 CREATE INDEX idx_facilities_stop
     ON facilities(truck_stop_id);
 
--- =========================================================
--- 12. SERVICES
--- Purchasable services at a truck stop.
--- =========================================================
+-- 12. Truck stop services
+-- Services can be purchased by drivers.
 
 CREATE TABLE services (
     service_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -384,12 +351,9 @@ CREATE INDEX idx_services_stop
 CREATE INDEX idx_services_available
     ON services(truck_stop_id, is_available);
 
--- =========================================================
--- 13. SERVICE ORDERS
--- A service order can optionally be associated with a booking.
--- Composite FK ensures the booking belongs to the same driver
--- and truck stop as the service order.
--- =========================================================
+-- 13. Service orders
+-- A driver can place an order at a truck stop.
+-- An order can optionally be linked to a booking.
 
 CREATE TABLE service_orders (
     service_order_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -432,13 +396,9 @@ CREATE INDEX idx_service_orders_booking
 CREATE INDEX idx_service_orders_status
     ON service_orders(order_status);
 
--- =========================================================
--- 14. SERVICE ORDER ITEMS
--- The truck_stop_id is stored so composite foreign keys can
--- guarantee that an order only contains services offered by
--- that same truck stop.
--- unit_price preserves the price at purchase time.
--- =========================================================
+-- 14. Service order items
+-- Stores the services included in each order.
+-- The unit price records the price at the time of purchase.
 
 CREATE TABLE service_order_items (
     service_order_item_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -472,11 +432,8 @@ CREATE INDEX idx_service_order_items_order
 CREATE INDEX idx_service_order_items_service
     ON service_order_items(service_id);
 
--- =========================================================
--- 15. PAYMENTS
--- A payment belongs to exactly one booking or service order.
--- `paid` matches the administrator frontend status.
--- =========================================================
+-- 15. Payments
+-- Each payment is linked to either a booking or a service order.
 
 CREATE TABLE payments (
     payment_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -516,10 +473,7 @@ CREATE INDEX idx_payments_service_order
 CREATE INDEX idx_payments_status
     ON payments(payment_status);
 
--- =========================================================
--- 16. NOTIFICATIONS
--- Column `type` matches the frontend response terminology.
--- =========================================================
+-- 16. User notifications
 
 CREATE TABLE notifications (
     notification_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -541,11 +495,8 @@ CREATE INDEX idx_notifications_user_unread
 CREATE INDEX idx_notifications_created
     ON notifications(created_at);
 
--- =========================================================
--- 17. AUDIT LOGS
--- Audit records are append-only through the application.
--- Column `audit_log_id` matches the frontend identifier.
--- =========================================================
+-- 17. Audit logs
+-- Records actions performed on the platform.
 
 CREATE TABLE audit_logs (
     audit_log_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -568,9 +519,7 @@ CREATE INDEX idx_audit_logs_created
 CREATE INDEX idx_audit_logs_entity
     ON audit_logs(entity_type, entity_id);
 
--- =========================================================
--- 18. UPDATED_AT TRIGGER
--- =========================================================
+-- 18. Automatically update modification timestamps
 
 CREATE OR REPLACE FUNCTION set_updated_at()
 RETURNS TRIGGER
@@ -614,12 +563,7 @@ CREATE TRIGGER trg_service_orders_updated_at
 BEFORE UPDATE ON service_orders
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
--- =========================================================
--- 19. PARKING CAPACITY PROTECTION
--- Prevents creation of more physical parking spaces than the
--- truck stop's declared capacity. Locks the stop row to make
--- concurrent space creation safe.
--- =========================================================
+-- 19. Check parking capacity before adding spaces
 
 CREATE OR REPLACE FUNCTION enforce_parking_space_capacity()
 RETURNS TRIGGER
@@ -667,6 +611,8 @@ CREATE TRIGGER trg_enforce_parking_space_capacity
 BEFORE INSERT OR UPDATE OF truck_stop_id ON parking_spaces
 FOR EACH ROW EXECUTE FUNCTION enforce_parking_space_capacity();
 
+-- Prevent capacity from being reduced below the existing number of spaces.
+
 CREATE OR REPLACE FUNCTION enforce_truck_stop_capacity_update()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -700,13 +646,8 @@ CREATE TRIGGER trg_enforce_truck_stop_capacity_update
 BEFORE UPDATE OF total_parking_capacity ON truck_stops
 FOR EACH ROW EXECUTE FUNCTION enforce_truck_stop_capacity_update();
 
--- =========================================================
--- 20. BOOKING ELIGIBILITY PROTECTION
--- Prevents new/changed active bookings against inactive drivers,
--- inactive trucks, unapproved/inactive stops or inactive spaces.
--- The application must still perform availability searches and
--- handle exclusion-constraint conflicts gracefully.
--- =========================================================
+-- 20. Check booking eligibility
+-- Active bookings require an active driver, truck, truck stop and space.
 
 CREATE OR REPLACE FUNCTION validate_booking_eligibility()
 RETURNS TRIGGER
@@ -774,9 +715,7 @@ BEFORE INSERT OR UPDATE OF
 ON bookings
 FOR EACH ROW EXECUTE FUNCTION validate_booking_eligibility();
 
--- =========================================================
--- 21. FINAL DATABASE CHECKS
--- =========================================================
+-- 21. Check the database after setup
 
 COMMIT;
 
