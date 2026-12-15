@@ -13,6 +13,21 @@ from app.routers.admin_parking import router as admin_parking_router
 from app.routers.parking import router as parking_router
 from app.routers.bookings import router as bookings_router
 
+from app.routers.admin_facilities import router as admin_facilities_router
+from app.routers.facilities import router as facilities_router
+from app.routers.admin_services import router as admin_services_router
+from app.routers.services import router as services_router
+from app.routers.service_orders import driver_router as service_orders_router
+from app.routers.service_orders import admin_router as admin_service_orders_router
+from app.routers.payments import driver_router as payments_router
+from app.routers.payments import admin_router as admin_payments_router
+from app.routers.notifications import driver_router as notifications_router
+from app.routers.notifications import admin_router as admin_notifications_router
+from app.routers.admin_truck_stops import router as admin_truck_stops_router
+from app.routers.admin_users import router as admin_users_router
+from app.routers.admin_companies import router as admin_companies_router
+from app.routers.admin_dashboard import router as admin_dashboard_router
+
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -41,6 +56,20 @@ app.include_router(truck_stops_router)
 app.include_router(admin_parking_router)
 app.include_router(parking_router)
 app.include_router(bookings_router)
+app.include_router(admin_facilities_router)
+app.include_router(facilities_router)
+app.include_router(admin_services_router)
+app.include_router(services_router)
+app.include_router(service_orders_router)
+app.include_router(admin_service_orders_router)
+app.include_router(payments_router)
+app.include_router(admin_payments_router)
+app.include_router(notifications_router)
+app.include_router(admin_notifications_router)
+app.include_router(admin_truck_stops_router)
+app.include_router(admin_users_router)
+app.include_router(admin_companies_router)
+app.include_router(admin_dashboard_router)
 
 
 @app.get("/")

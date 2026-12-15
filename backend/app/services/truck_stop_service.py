@@ -246,6 +246,8 @@ def get_truck_stop(db: Session, truck_stop_id: int):
             detail="Truck stop not found."
         )
 
+    return dict(result)
+
 
 def create_truck_stop(db: Session, data):
     result = db.execute(
